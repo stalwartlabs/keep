@@ -427,6 +427,14 @@ impl Membership {
             .map(|(_, peer)| peer.confirmed)
     }
 
+    pub fn reports(&self) -> impl Iterator<Item = Option<Nanos>> + '_ {
+        self.peers
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != self.me)
+            .map(|(_, peer)| peer.reported)
+    }
+
     pub fn cluster_age(&self, now: Nanos) -> Duration {
         self.peers
             .iter()

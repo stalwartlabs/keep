@@ -59,13 +59,22 @@ impl FenceState {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Term {
+    Unset,
+    Heard(Nanos),
+    Missed,
+    Live,
+    Lapsed,
+}
+
 #[derive(Clone, Debug)]
 pub struct SelfFence {
     delay: Duration,
     quarantine: Duration,
     members: usize,
     until: Nanos,
-    established: bool,
+    term: Term,
     state: FenceState,
     clock_losses: u64,
     recent: Vec<Nanos>,
@@ -81,7 +90,7 @@ impl SelfFence {
             quarantine: limits.quarantine(),
             members,
             until: if alone { Nanos::MAX } else { Nanos::ZERO },
-            established: alone,
+            term: if alone { Term::Live } else { Term::Unset },
             state: FenceState {
                 mode: if alone {
                     FenceMode::Serving
@@ -115,36 +124,55 @@ impl SelfFence {
         if membership.far(now) {
             self.until = self.until.min(now);
         }
+        let echo = if matches!(self.term, Term::Unset | Term::Heard(_)) {
+            self.recent.clear();
+            self.recent.extend(membership.reports().flatten());
+            nth_recent(&mut self.recent, self.members / 2)
+        } else {
+            None
+        };
         self.recent.clear();
         self.recent.extend(membership.confirmations().flatten());
         let age = membership.cluster_age(now);
-        self.settle(now, membership.placing(), age)
+        self.settle(now, membership.placing(), age, echo)
     }
 
-    fn settle(&mut self, now: Nanos, placing: usize, age: Duration) -> bool {
+    fn settle(&mut self, now: Nanos, placing: usize, age: Duration, echo: Option<Nanos>) -> bool {
         let before = self.state;
         let needed = self.members / 2;
         if needed == 0 {
             return false;
         }
-        let lapsed = self.established && now >= self.until;
-        if lapsed && !self.state.fenced() {
-            self.state.lapses += 1;
+        match self.term {
+            Term::Live if now >= self.until => {
+                self.term = Term::Lapsed;
+                self.state.lapses += 1;
+                self.state.mode = FenceMode::Fenced;
+            }
+            Term::Heard(until) if now >= until => self.term = Term::Missed,
+            _ => {}
         }
-        if lapsed {
-            self.state.mode = FenceMode::Fenced;
+        if let Some(nth) = echo {
+            let heard = nth.plus(self.delay);
+            self.term = match self.term {
+                Term::Heard(until) => Term::Heard(until.max(heard)),
+                Term::Unset => Term::Heard(heard),
+                term => term,
+            };
         }
-        if self.recent.len() >= needed {
-            let (_, nth, _) = self
-                .recent
-                .select_nth_unstable_by(needed - 1, |a, b| b.cmp(a));
+        if let Some(nth) = nth_recent(&mut self.recent, needed) {
             self.until = self.until.max(nth.plus(self.delay));
         }
         if now < self.until {
-            if !self.established && age + AGE_MARGIN >= self.quarantine {
+            let first = match self.term {
+                Term::Missed => true,
+                Term::Unset | Term::Heard(_) => age + AGE_MARGIN >= self.quarantine,
+                Term::Live | Term::Lapsed => false,
+            };
+            if first {
                 self.state.lapses += 1;
             }
-            self.established = true;
+            self.term = Term::Live;
             if self.state.fenced() && placing > self.members / 2 {
                 self.state.mode = FenceMode::Serving;
             }
@@ -153,4 +181,13 @@ impl SelfFence {
         }
         self.state != before
     }
+}
+
+fn nth_recent(credits: &mut [Nanos], needed: usize) -> Option<Nanos> {
+    let index = needed.checked_sub(1)?;
+    if credits.len() <= index {
+        return None;
+    }
+    let (_, nth, _) = credits.select_nth_unstable_by(index, |a, b| b.cmp(a));
+    Some(*nth)
 }

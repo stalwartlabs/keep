@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. This projec
 
 ## [1.0.2] - Unreleased
 
+## Fixed
+- A member paused or cut off after its peers heard it but before its first lease now pulls its slots back when it returns, instead of leaving the other members holding them until the 30 s handoff hold runs out (and dropping what they served meanwhile).
+
 ## [1.0.1] - 2026-11-09
 
 ## Changed
