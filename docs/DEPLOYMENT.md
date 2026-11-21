@@ -150,7 +150,7 @@ A graceful leave or restart leaves values of at least 64 KiB in evictable classe
 | THP | `madvise` on Keep hosts (recommended): the engine's allocator was chosen under it, and large values then hold RSS within 0.3% of their footprint at the cap. Under `enabled=always`, which fresh Debian 13 images boot with, khugepaged collapses regions holding released pages back into huge pages, so RSS passes the footprint: on a server with `--memory` of 256 MiB under swap traffic, by 34 to 42 MiB at the default `khugepaged/max_ptes_none` of 511 and by 24 to 30 MiB at 0. A host that must keep `always` sets `max_ptes_none` low. `never` is supported, its cost unmeasured |
 | SMT | F-series v7 has one vCPU per core, D-series two; `idle=poll` is for F-series only |
 
-Limits and logging (checked behaviour, not a rule; see section 6, item 2): keep started under `systemd-run -p LimitMEMLOCK=64K -p SystemCallFilter=@system-service -p NoNewPrivileges=yes` serves with 0 errors, and keeps serving with stderr on a full 1 MiB tmpfs (each checked over 60 s).
+Limits and logging (checked behaviour, not a rule; see section 6, item 2): keep started under `systemd-run -p LimitMEMLOCK=64K -p 'SystemCallFilter=@system-service adjtimex clock_adjtime' -p NoNewPrivileges=yes` serves with 0 errors, and keeps serving with stderr on a full 1 MiB tmpfs (each checked over 60 s). A seccomp filter must allow `adjtimex` and `clock_adjtime`: the clock watch reads the kernel's frequency correction with them at startup and on every control tick, and systemd groups them under `@clock`, which `@system-service` excludes, so `@system-service` alone kills keep with SIGSYS before it listens.
 
 ## 4. CPU placement and Kubernetes
 

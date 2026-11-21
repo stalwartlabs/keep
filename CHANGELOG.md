@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ## Fixed
 - A member paused or cut off after its peers heard it but before its first lease now pulls its slots back when it returns, instead of leaving the other members holding them until the 30 s handoff hold runs out (and dropping what they served meanwhile).
+- Deployment guide: a systemd seccomp filter must allow `adjtimex` and `clock_adjtime`, which keep uses to read the kernel's clock correction; `SystemCallFilter=@system-service` alone kills it with SIGSYS at startup.
 
 ## [1.0.1] - 2026-11-09
 
