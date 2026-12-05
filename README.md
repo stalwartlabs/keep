@@ -226,10 +226,10 @@ Every bug they catch becomes a regression test. The Jepsen workloads ship in [`h
 
 ## License
 
-The Keep server is dual-licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0; as published by the Free Software Foundation) and the **Stalwart Enterprise License v2 (SELv2)**:
+The Keep server is dual-licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0; as published by the Free Software Foundation) and the **Stalwart Enterprise License 3.0 (SELv3)**:
 
 - The [GNU Affero General Public License v3.0](./LICENSES/AGPL-3.0-only.txt) is a free software license that ensures your freedom to use, modify, and distribute the software, with the condition that any modified versions of the software must also be distributed under the same license.
-- The [Stalwart Enterprise License v2 (SELv2)](./LICENSES/LicenseRef-SEL.txt) is a proprietary license designed for commercial use. It offers greater flexibility for businesses that do not wish to comply with the AGPL-3.0 license requirements.
+- The [Stalwart Enterprise License 3.0 (SELv3)](https://stalw.art/legal/license) is a proprietary license designed for commercial use. It offers greater flexibility for businesses that do not wish to comply with the AGPL-3.0 license requirements.
 
 The protocol crate [`keep-proto`](crates/keep-proto) and the client [`keep-client`](clients/rust) are licensed under either of the [Apache License 2.0](./LICENSES/Apache-2.0.txt) or the [MIT license](./LICENSES/MIT.txt), at your option.
 
